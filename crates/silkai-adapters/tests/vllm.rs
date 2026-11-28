@@ -272,6 +272,45 @@ async fn vllm_reports_finish_reason_and_usage() {
     assert!(logged(&log, "stream_options"));
 }
 
+/// A client that asks for token probabilities gets the request forwarded and
+/// the engine's entries back, in order, as one list at the end of the run.
+/// SilkAI used to drop both the request field and the answer.
+#[tokio::test]
+async fn vllm_forwards_logprobs_and_returns_them() {
+    let (url, log) = spawn_mock().await;
+    let e = VllmEngine::new("write", 28.0, &url);
+    e.load("Qwen/Qwen3-0.6B", 0).await.unwrap();
+    let opts = RunOptions {
+        logprobs: Some(true),
+        top_logprobs: Some(5),
+        ..Default::default()
+    };
+    let mut rx = e
+        .run(
+            &[ChatMessage::user("hello")],
+            "",
+            &opts,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    let mut end = None;
+    while let Some(chunk) = rx.recv().await {
+        if let Chunk::End(e) = chunk {
+            end = Some(e);
+        }
+    }
+    assert!(logged(&log, "\"logprobs\":true"));
+    assert!(logged(&log, "\"top_logprobs\":5"));
+    let logprobs = end.expect("an end chunk").logprobs.expect("logprobs");
+    let tokens: Vec<&str> = logprobs
+        .iter()
+        .map(|l| l["token"].as_str().unwrap())
+        .collect();
+    assert_eq!(tokens, ["hello", " world"]);
+    assert_eq!(logprobs[1]["logprob"], -1.5);
+}
+
 #[tokio::test]
 async fn vllm_run_without_load_is_not_loaded() {
     let (url, _) = spawn_mock().await;
@@ -486,8 +525,8 @@ const CHAT_SSE: &str = concat!(
     "Content-Type: text/event-stream\r\n",
     "Connection: close\r\n",
     "\r\n",
-    "data: {\"choices\":[{\"delta\":{\"content\":\"hello\"}}]}\n\n",
-    "data: {\"choices\":[{\"delta\":{\"content\":\" world\"}}]}\n\n",
+    "data: {\"choices\":[{\"delta\":{\"content\":\"hello\"},\"logprobs\":{\"content\":[{\"token\":\"hello\",\"logprob\":-0.25,\"top_logprobs\":[]}]}}]}\n\n",
+    "data: {\"choices\":[{\"delta\":{\"content\":\" world\"},\"logprobs\":{\"content\":[{\"token\":\" world\",\"logprob\":-1.5,\"top_logprobs\":[]}]}}]}\n\n",
     "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"length\"}]}\n\n",
     "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":11,\"completion_tokens\":2,\"total_tokens\":13}}\n\n",
     "data: [DONE]\n\n",

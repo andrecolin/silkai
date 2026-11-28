@@ -270,6 +270,10 @@ struct ChatRequest {
     tools: Option<serde_json::Value>,
     #[serde(default)]
     tool_choice: Option<serde_json::Value>,
+    #[serde(default)]
+    logprobs: Option<bool>,
+    #[serde(default)]
+    top_logprobs: Option<u32>,
 }
 
 impl ChatRequest {
@@ -279,6 +283,8 @@ impl ChatRequest {
             temperature: self.temperature,
             tools: self.tools.clone(),
             tool_choice: self.tool_choice.clone(),
+            logprobs: self.logprobs,
+            top_logprobs: self.top_logprobs,
         }
     }
 }
@@ -748,6 +754,11 @@ fn json_completion(meta: &Meta, c: &Collected) -> Response {
     }
     if !c.tool_calls.is_empty() {
         body["choices"][0]["message"]["tool_calls"] = serde_json::json!(c.tool_calls);
+    }
+    // Only when the client asked and the engine answered: a reply without
+    // them stays byte-for-byte what it was.
+    if let Some(logprobs) = &end.logprobs {
+        body["choices"][0]["logprobs"] = serde_json::json!({ "content": logprobs });
     }
     Json(body).into_response()
 }

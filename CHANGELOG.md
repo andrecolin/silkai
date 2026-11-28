@@ -6,6 +6,14 @@ All notable changes to SilkAI. The format follows
 
 ## [Unreleased]
 
+### Added
+- `logprobs` and `top_logprobs` on `POST /v1/chat/completions` now reach an
+  OpenAI-shaped engine (`process`, `vllm`), and the entries it streams back
+  are returned as `choices[0].logprobs.content` in the non-streaming reply.
+  SilkAI used to drop both. A preempted, resumed job omits them, like
+  `usage`: they would describe only its last run. A streamed reply does not
+  carry them yet.
+
 ## [0.7.0] - 2026-09-21
 
 ### Added

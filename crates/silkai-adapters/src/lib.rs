@@ -173,6 +173,10 @@ pub struct RunEnd {
     /// stopped.
     pub finish_reason: Option<String>,
     pub usage: Option<Usage>,
+    /// Per-token log-probabilities, when the client asked for them and the
+    /// engine reports them: the entries of an OpenAI `logprobs.content`
+    /// list, passed through as the engine wrote them.
+    pub logprobs: Option<Vec<serde_json::Value>>,
 }
 
 impl RunEnd {
@@ -180,6 +184,7 @@ impl RunEnd {
         Self {
             finish_reason: Some(reason.into()),
             usage: None,
+            logprobs: None,
         }
     }
 }
@@ -203,6 +208,10 @@ pub struct RunOptions {
     /// client, and anything silkai reshapes here it would eventually drop.
     pub tools: Option<serde_json::Value>,
     pub tool_choice: Option<serde_json::Value>,
+    /// OpenAI `logprobs` / `top_logprobs`: ask the engine for the
+    /// probability of each token it chose and of the runners-up.
+    pub logprobs: Option<bool>,
+    pub top_logprobs: Option<u32>,
 }
 
 /// The text a plain completion engine sees: the last message's content.

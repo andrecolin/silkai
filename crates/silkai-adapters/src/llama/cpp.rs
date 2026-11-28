@@ -218,6 +218,7 @@ fn sample_loop(
             completion_tokens: produced as u32,
             total_tokens: (prompt_len + produced) as u32,
         }),
+        logprobs: None,
     }));
     Ok(())
 }
