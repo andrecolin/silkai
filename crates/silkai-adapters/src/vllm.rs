@@ -204,6 +204,12 @@ async fn stream_chat(
     if let Some(t) = opts.temperature {
         body["temperature"] = serde_json::json!(t);
     }
+    if let Some(l) = opts.logprobs {
+        body["logprobs"] = serde_json::json!(l);
+    }
+    if let Some(n) = opts.top_logprobs {
+        body["top_logprobs"] = serde_json::json!(n);
+    }
     // Forwarded untouched: without these the engine is never told the tools
     // exist, and answers that it has none — which looks like a model that
     // cannot call tools rather than a request that never carried them.
@@ -302,6 +308,11 @@ async fn emit_sse(
         if let Some(reason) = choice.finish_reason {
             end.finish_reason = Some(reason);
         }
+        // Kept for the end of the run: the stream carries them chunk by
+        // chunk, the reply carries them as one list.
+        if let Some(lp) = choice.logprobs {
+            end.logprobs.get_or_insert_with(Vec::new).extend(lp.content);
+        }
         // A reasoning engine sends its trace as its own deltas before any
         // content arrives. Forwarding them is what lets a client show the
         // model thinking instead of sitting silent; dropping them here is
@@ -368,6 +379,14 @@ struct StreamChoice {
     delta: StreamDelta,
     #[serde(default)]
     finish_reason: Option<String>,
+    #[serde(default)]
+    logprobs: Option<StreamLogprobs>,
+}
+
+#[derive(Deserialize)]
+struct StreamLogprobs {
+    #[serde(default)]
+    content: Vec<serde_json::Value>,
 }
 
 #[derive(Default, Deserialize)]

@@ -671,7 +671,11 @@ impl Runtime {
             })
         );
         if resumed {
-            RunEnd { usage: None, ..end }
+            RunEnd {
+                usage: None,
+                logprobs: None,
+                ..end
+            }
         } else {
             end
         }

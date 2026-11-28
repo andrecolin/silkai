@@ -338,6 +338,7 @@ async fn stream_chunks(
                 completion_tokens: 3,
                 total_tokens: 10,
             }),
+            logprobs: None,
         }))
         .await;
 }
