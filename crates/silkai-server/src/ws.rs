@@ -47,6 +47,7 @@ impl ClientMsg {
             temperature: self.temperature,
             tools: self.tools,
             tool_choice: self.tool_choice,
+            ..RunOptions::default()
         };
         let messages = if self.messages.is_empty() {
             vec![ChatMessage::user(self.content)]

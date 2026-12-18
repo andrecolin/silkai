@@ -213,6 +213,17 @@ async fn stream_chat(
     if let Some(choice) = &opts.tool_choice {
         body["tool_choice"] = choice.clone();
     }
+    // Forwarded untouched too, and only when the client sent them: dropping
+    // `chat_template_kwargs` left a reasoning model thinking after the client
+    // asked it not to (TauriDesk's claim summaries, 2026-12-18: 600–1,100
+    // thinking tokens, replies cut at the cap), and dropping `response_format`
+    // let it answer in prose where a JSON schema was asked for.
+    if let Some(kwargs) = &opts.chat_template_kwargs {
+        body["chat_template_kwargs"] = kwargs.clone();
+    }
+    if let Some(format) = &opts.response_format {
+        body["response_format"] = format.clone();
+    }
     let send = client.post(url).json(&body).send();
     let resp = tokio::select! {
         _ = cancel.cancelled() => return,

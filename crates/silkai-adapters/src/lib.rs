@@ -203,6 +203,13 @@ pub struct RunOptions {
     /// client, and anything silkai reshapes here it would eventually drop.
     pub tools: Option<serde_json::Value>,
     pub tool_choice: Option<serde_json::Value>,
+    /// The client's `chat_template_kwargs` (for example
+    /// `{"enable_thinking": false}`), forwarded verbatim. Absent, the engine's
+    /// template defaults apply — a client that never sends it sees no change.
+    pub chat_template_kwargs: Option<serde_json::Value>,
+    /// The client's `response_format` (a JSON schema the engine enforces while
+    /// the model writes), forwarded verbatim; absent, nothing is constrained.
+    pub response_format: Option<serde_json::Value>,
 }
 
 /// The text a plain completion engine sees: the last message's content.

@@ -67,6 +67,58 @@ async fn vllm_run_sends_the_tools_it_was_given() {
 }
 
 #[tokio::test]
+async fn vllm_run_sends_template_kwargs_and_response_format_it_was_given() {
+    let (url, log) = spawn_mock().await;
+    let e = VllmEngine::new("write", 28.0, &url);
+    e.load("Qwen/Qwen3-0.6B", 0).await.unwrap();
+    let opts = RunOptions {
+        chat_template_kwargs: Some(serde_json::json!({"enable_thinking": false})),
+        response_format: Some(
+            serde_json::json!({"type": "json_schema", "json_schema": {"name": "claim_summary"}}),
+        ),
+        ..RunOptions::default()
+    };
+    let mut rx = e
+        .run(
+            &[ChatMessage::user("sum up")],
+            "",
+            &opts,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    while rx.recv().await.is_some() {}
+    assert!(
+        logged(&log, "enable_thinking"),
+        "the thinking switch must reach the engine"
+    );
+    assert!(
+        logged(&log, "claim_summary"),
+        "and so must the response format"
+    );
+}
+
+#[tokio::test]
+async fn vllm_run_sends_neither_when_not_given() {
+    let (url, log) = spawn_mock().await;
+    let e = VllmEngine::new("write", 28.0, &url);
+    e.load("Qwen/Qwen3-0.6B", 0).await.unwrap();
+    let mut rx = e
+        .run(
+            &[ChatMessage::user("sum up")],
+            "",
+            &RunOptions::default(),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    while rx.recv().await.is_some() {}
+    // A client that never asks keeps the engine's own defaults.
+    assert!(!logged(&log, "chat_template_kwargs"));
+    assert!(!logged(&log, "response_format"));
+}
+
+#[tokio::test]
 async fn vllm_run_forwards_tool_call_fragments_verbatim() {
     let (url, _log) = spawn_mock_serving(TOOL_CALL_SSE).await;
     let e = VllmEngine::new("write", 28.0, &url);

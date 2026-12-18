@@ -270,6 +270,10 @@ struct ChatRequest {
     tools: Option<serde_json::Value>,
     #[serde(default)]
     tool_choice: Option<serde_json::Value>,
+    #[serde(default)]
+    chat_template_kwargs: Option<serde_json::Value>,
+    #[serde(default)]
+    response_format: Option<serde_json::Value>,
 }
 
 impl ChatRequest {
@@ -279,6 +283,8 @@ impl ChatRequest {
             temperature: self.temperature,
             tools: self.tools.clone(),
             tool_choice: self.tool_choice.clone(),
+            chat_template_kwargs: self.chat_template_kwargs.clone(),
+            response_format: self.response_format.clone(),
         }
     }
 }
